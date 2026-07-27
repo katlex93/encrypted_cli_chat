@@ -1,0 +1,5 @@
+.idea/
+cmake-build-*/
+server_app
+client_app
+.DS_Store
