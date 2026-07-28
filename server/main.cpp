@@ -1,8 +1,6 @@
 /***
  * Server app
  */
-#include <stdio.h>
-#include <cstdlib>
 #include  <unistd.h>
 #include <cerrno>
 #include <iostream>
@@ -13,8 +11,6 @@
 #include <netdb.h>
 #include <csignal>
 #include <arpa/inet.h>
-#include <sys/wait.h>
-
 
 #define PORT "3490" //the port used by users to connect
 #define BACKLOG 10  // pending connections queue to hold
