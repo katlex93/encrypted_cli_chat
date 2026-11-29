@@ -9,12 +9,12 @@
 #include <cerrno>
 #include <iostream>
 #include <cstring>
-#include <sys/wait.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <netdb.h>
-#include <csignal>
 #include <arpa/inet.h>
+#include <poll.h>
+#include <array>
 
 #define PORT "3490" //the port used by users to connect
 #define MAXDATASIZE 100 //bytes buffer
@@ -26,7 +26,8 @@ void *get_in_addr(struct sockaddr *sa) {
 }
 
 int main(int argc, const char * argv[]) {
-    int sock_fd, numbytes;
+    int sock_fd = -1;
+    int numbytes;
     char buf[MAXDATASIZE];
     struct addrinfo hints{}, *servinfo, *p; //servinfo: point to list returned getaddinfo
 
@@ -77,13 +78,69 @@ int main(int argc, const char * argv[]) {
 
     freeaddrinfo(servinfo);
 
-        numbytes = recv(sock_fd, buf, MAXDATASIZE-1, 0);
-        if (numbytes == -1) {
-            std::cerr << "Client:failed to connect\n" << strerror(errno);
-            return 1;
+    //POLL
+    std::array<pollfd, 2> pfds{}; // Monitor user input and server socket
+    pfds[0].fd = STDIN_FILENO;
+    pfds[0].events = POLLIN;
+
+    pfds[1].fd = sock_fd ;
+    pfds[1].events = POLLIN;
+
+    while (true) {
+        int poll_count = poll(pfds.data(), pfds.size(), -1);
+
+        if (poll_count == -1) {
+            perror("poll");
+            break;
         }
-        buf[numbytes] = '\0'; //string terminator
-        std::cout << "Client received: " << buf <<"\n";
+
+        //use bitwise as revents can contain multiple events
+        if (pfds[0].revents & POLLIN) {
+            ssize_t nbytes = read(STDIN_FILENO, buf, sizeof buf);
+
+            if (nbytes <= 0) {
+                break;
+            }
+
+            if (send(sock_fd, buf, nbytes, 0) == -1) {
+                perror("send");
+                break;
+            }
+        }
+        if (pfds[1].revents & POLLIN) {
+            //receive incoming data from the server,
+    
+
+            int nbytes = recv(pfds[1].fd, buf, sizeof buf-1, 0);
+            //display it in the terminal,
+
+            //handle the situation where the server disconnects.
+            if (nbytes <= 0) { // Got error or connection closed by client
+                if (nbytes == 0) {
+                    // Connection closed
+                    printf("Lost connecion");
+                } else {
+                    perror("Lost connecion");
+                }
+                break;
+        }else {
+            buf[nbytes] = '\0';
+            std::cout << buf;
+        }
+
+        }
+
+
+    }
+
+
+        // numbytes = recv(sock_fd, buf, MAXDATASIZE-1, 0);
+        // if (numbytes == -1) {
+        //     std::cerr << "Client:failed to connect\n" << strerror(errno);
+        //     return 1;
+        // }
+        // buf[numbytes] = '\0'; //string terminator
+        // std::cout << "Client received: " << buf <<"\n";
 
 
     close(sock_fd);

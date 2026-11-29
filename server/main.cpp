@@ -199,8 +199,8 @@ int main() {
             perror("poll");
             exit(1);
         }
-        //loop trhugh connections and search for data to read - process connections
-        for(int i = 0; i < pfds.size(); i++) {
+        //loop through connections and search for data to read - process connections
+        for(int i = 0; i < pfds.size(); ++i) {
 
             // Find ready clients
             if (pfds[i].revents & (POLLIN | POLLHUP)){
