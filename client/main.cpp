@@ -15,6 +15,8 @@
 #include <arpa/inet.h>
 #include <poll.h>
 #include <array>
+#include <sys/types.h>
+
 
 #define PORT "3490" //the port used by users to connect
 #define MAXDATASIZE 100 //bytes buffer
@@ -23,6 +25,24 @@ void *get_in_addr(struct sockaddr *sa) {
         return &(reinterpret_cast<struct sockaddr_in *>(sa)-> sin_addr);
     }
     return &(reinterpret_cast<struct sockaddr_in6*>(sa)-> sin6_addr);
+}
+
+int sendall(int s, char *buf, int *len)
+{
+    int total = 0;        // how many bytes we've sent
+    int bytesleft = *len; // how many we have left to send
+    int n{0};
+
+    while(total < *len) {
+        n = static_cast<int>(send(s, buf+total, bytesleft, 0));
+        if (n <= 0) { break; }
+        total += n;
+        bytesleft -= n;
+    }
+    int status = (total == *len ) ? 0 : -1;
+    *len = total; // return number actually sent here
+
+    return status; // return -1 on failure, 0 on success
 }
 
 int main(int argc, const char * argv[]) {
@@ -101,8 +121,9 @@ int main(int argc, const char * argv[]) {
             if (nbytes <= 0) {
                 break;
             }
-
-            if (send(sock_fd, buf, nbytes, 0) == -1) {
+            int len = static_cast<int>(nbytes);
+            int sendStatus = sendall(sock_fd, buf, &len);
+            if (sendStatus == -1) {
                 perror("send");
                 break;
             }
