@@ -16,6 +16,8 @@
 #include <poll.h>
 #include <array>
 #include <sys/types.h>
+#include <fstream>
+#include <string>
 
 
 #define PORT "3490" //the port used by users to connect
@@ -45,7 +47,26 @@ int sendall(int s, char *buf, int *len)
     return status; // return -1 on failure, 0 on success
 }
 
-int main(int argc, const char * argv[]) {
+int main(int argc, const char * argv[] ) {
+
+    //READ client
+    // Create a text string, which is used to output the text file
+    std::string privateKey;
+
+    // Read from the text file
+    std::ifstream keyFile(argv[2]);
+
+    // Use a while loop together with the getline() function to read the file line by line
+    while (std::getline (keyFile, privateKey)) {
+        // Output the text from the file
+        std::cout << privateKey;
+    }
+
+    // Close the file
+    keyFile.close();
+
+
+    std::cout << privateKey << "\n";
     int sock_fd = -1;
     int numbytes;
     char buf[MAXDATASIZE];
@@ -54,7 +75,7 @@ int main(int argc, const char * argv[]) {
 
     char s[INET6_ADDRSTRLEN]; //store address
 
-    if (argc != 2) {
+    if (argc != 3) {
         std::cerr << "Client hostname must be provided";
         return 1;
     }
